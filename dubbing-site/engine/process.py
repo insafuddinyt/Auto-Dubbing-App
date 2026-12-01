@@ -24,6 +24,20 @@ VOICES = {
     "bn-BD-PradeepNeural": "প্রদীপ (বাংলাদেশ, পুরুষ)",
     "bn-IN-TanishaaNeural": "তানিশা (ভারত, মহিলা)",
     "bn-IN-BashkarNeural": "ভাস্কর (ভারত, পুরুষ)",
+    # ফরাসি
+    "fr-FR-DeniseNeural": "Denise (France, femme)",
+    "fr-FR-HenriNeural": "Henri (France, homme)",
+    "fr-FR-EloiseNeural": "Eloise (France, fille)",
+    "fr-CA-SylvieNeural": "Sylvie (Canada, femme)",
+    "fr-CA-JeanNeural": "Jean (Canada, homme)",
+    # ফিলিপিনো
+    "fil-PH-BlessicaNeural": "Blessica (Pilipinas, babae)",
+    "fil-PH-AngeloNeural": "Angelo (Pilipinas, lalaki)",
+    # আরবি
+    "ar-SA-ZariyahNeural": "زارية (السعودية، أنثى)",
+    "ar-SA-HamedNeural": "حامد (السعودية، ذكر)",
+    "ar-EG-SalmaNeural": "سلمى (مصر، أنثى)",
+    "ar-EG-ShakirNeural": "شاكر (مصر، ذكر)",
 }
 MAX_CHUNK_CHARS = 900   # একবারে এর বেশি অক্ষর TTS এ পাঠানো হবে না
 TAIL_SECONDS = 3        # ভয়েস শেষের পর মিউজিক আরও কতক্ষণ বাজবে
@@ -52,21 +66,21 @@ def clean_text(text):
     # SRT এর শুধু-সংখ্যার লাইন (1, 2, 3 ...)
     text = re.sub(rf"(?m)^\s*[{_D}]+\s*$", "", text)
     # স্পিকার লেবেল: "Speaker 1:" / "বক্তা:" / "Narrator:"
-    text = re.sub(r"(?mi)^\s*(?:speaker\s*\d*|narrator|বক্তা|ভয়েস)\s*:\s*", "", text)
+    text = re.sub(r"(?mi)^\s*(?:speaker\s*\d*|narrator|narrateur|narrador|বক্তা|ভয়েস|المعلق|الراوي)\s*:\s*", "", text)
     return text
 
 
 def split_text(text, limit=MAX_CHUNK_CHARS):
     text = clean_text(text)
     # বাক্যের শেষে (। . ? ! ॥ নতুন লাইন) ভাঙা
-    parts = re.split(r"(?<=[।?!.॥])\s+|\n+", text)
+    parts = re.split(r"(?<=[।?!.॥؟…])\s+|\n+", text)
     parts = [p.strip() for p in parts if p and p.strip()]
 
     chunks, cur = [], ""
     for p in parts:
         # একটা বাক্যই যদি লিমিটের চেয়ে বড় হয়, কমা/স্পেসে ভাঙি
         while len(p) > limit:
-            cut = max(p.rfind(",", 0, limit), p.rfind("،", 0, limit), p.rfind(" ", 0, limit))
+            cut = max(p.rfind(",", 0, limit), p.rfind("،", 0, limit), p.rfind("؛", 0, limit), p.rfind(" ", 0, limit))
             if cut <= 0:
                 cut = limit
             chunks.append(p[:cut].strip())

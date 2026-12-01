@@ -164,7 +164,7 @@
 
     <div class="opts">
       <div>
-        <label for="voice">ভয়েস</label>
+        <label for="voice">ভাষা ও ভয়েস</label>
         <select id="voice"></select>
       </div>
       <div>
@@ -208,7 +208,13 @@ const FALLBACK_VOICES = {
   "bn-BD-NabanitaNeural": "নবনীতা (বাংলাদেশ, মহিলা)",
   "bn-BD-PradeepNeural": "প্রদীপ (বাংলাদেশ, পুরুষ)",
   "bn-IN-TanishaaNeural": "তানিশা (ভারত, মহিলা)",
-  "bn-IN-BashkarNeural": "ভাস্কর (ভারত, পুরুষ)"
+  "bn-IN-BashkarNeural": "ভাস্কর (ভারত, পুরুষ)",
+  "fr-FR-DeniseNeural": "Denise (France, femme)",
+  "fr-FR-HenriNeural": "Henri (France, homme)",
+  "fil-PH-BlessicaNeural": "Blessica (Pilipinas, babae)",
+  "fil-PH-AngeloNeural": "Angelo (Pilipinas, lalaki)",
+  "ar-SA-ZariyahNeural": "زارية (السعودية، أنثى)",
+  "ar-SA-HamedNeural": "حامد (السعودية، ذكر)"
 };
 const STORE_KEY = "dub_conn_v1";
 
@@ -345,14 +351,22 @@ window.addEventListener("storage", (e) => {
 });
 
 /* ===================== ভয়েস লিস্ট ===================== */
+const LANGS = [["bn", "বাংলা"], ["fr", "Français (ফরাসি)"], ["fil", "Filipino (ফিলিপিনো)"], ["ar", "العربية (আরবি)"]];
 function fillVoices(map, def) {
   const sel = $("voice");
   const cur = sel.value;
   sel.textContent = "";
-  Object.entries(map).forEach(([id, name]) => {
-    const o = document.createElement("option");
-    o.value = id; o.textContent = name;
-    sel.appendChild(o);
+  LANGS.forEach(([code, label]) => {
+    const ids = Object.keys(map).filter((id) => id.split("-")[0] === code);
+    if (!ids.length) return;
+    const g = document.createElement("optgroup");
+    g.label = label;
+    ids.forEach((id) => {
+      const o = document.createElement("option");
+      o.value = id; o.textContent = map[id];
+      g.appendChild(o);
+    });
+    sel.appendChild(g);
   });
   sel.value = map[cur] ? cur : (def && map[def] ? def : Object.keys(map)[0]);
 }
