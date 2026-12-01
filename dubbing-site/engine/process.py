@@ -20,10 +20,10 @@ import tempfile
 # ---------------------------------------------------------------------------
 DEFAULT_VOICE = "bn-BD-NabanitaNeural"
 VOICES = {
-    "bn-BD-NabanitaNeural": "Nabanita (Bangladesh, Female)",
-    "bn-BD-PradeepNeural": "Pradeep (Bangladesh, Male)",
-    "bn-IN-TanishaaNeural": "Tanishaa (India, Female)",
-    "bn-IN-BashkarNeural": "Bashkar (India, Male)",
+    "bn-BD-NabanitaNeural": "নবনীতা (বাংলাদেশ, মহিলা)",
+    "bn-BD-PradeepNeural": "প্রদীপ (বাংলাদেশ, পুরুষ)",
+    "bn-IN-TanishaaNeural": "তানিশা (ভারত, মহিলা)",
+    "bn-IN-BashkarNeural": "ভাস্কর (ভারত, পুরুষ)",
     "fr-FR-DeniseNeural": "Denise (France, Female)",
     "fr-FR-EloiseNeural": "Eloise (France, Female)",
     "fr-FR-HenriNeural": "Henri (France, Male)",
