@@ -129,19 +129,19 @@
   </header>
 
   <section class="card" aria-labelledby="h-connect">
-    <h2 id="h-connect">১. কোলাব কানেক্ট</h2>
+    <h2 id="h-connect">১. সার্ভার কানেক্ট</h2>
     <div class="row">
-      <button id="btnConnect" class="primary" type="button">কোলাব কানেক্ট করুন</button>
+      <button id="btnConnect" class="primary" type="button">সার্ভার কানেক্ট করুন</button>
       <button id="btnDisconnect" class="danger hidden" type="button">ডিসকানেক্ট</button>
     </div>
-    <p id="connectHint" class="hint">বাটন চাপলে কোলাব একটা ছোট উইন্ডোতে খুলবে। সেখানে একবার <b>Runtime → Run all</b> চাপুন। কয়েক মিনিট পর কোলাবে একটা সবুজ লিংক আসবে, সেটায় ক্লিক করলে এখানে "কানেক্টেড" দেখাবে।</p>
+    <p id="connectHint" class="hint">বাটন চাপলে একটা ছোট উইন্ডো খুলবে। সেখানে একবার <b>Run all</b> চাপুন। কয়েক মিনিট পর একটা সবুজ লিংক আসবে, সেটায় ক্লিক করলে এখানে "কানেক্টেড" দেখাবে।</p>
     <div id="cfgWarn" class="note warn hidden">নোটবুকের লিংকে এখনো <code>YOUR-GITHUB-USERNAME</code> আছে। <code>public/config.js</code> ফাইলে নিজের GitHub নাম বসান।</div>
     <div id="connErr" class="note bad hidden"></div>
     <p id="testTunnelWrap" class="hint hidden"><a id="testTunnel" href="#" target="_blank" rel="noopener">টানেল টেস্ট করুন</a> (লিংক খুললে <code>{"ok":true…}</code> দেখা গেলে টানেল ঠিক আছে। না খুললে আপনার ব্রাউজার বা নেটওয়ার্ক ঠিকানাটা আটকাচ্ছে।)</p>
     <details>
       <summary>লিংক ক্লিক না হলে এখানে পেস্ট করুন</summary>
       <div class="paste">
-        <input id="pasteLink" type="text" placeholder="কোলাব থেকে পাওয়া লিংক" autocomplete="off" spellcheck="false" aria-label="কোলাব থেকে পাওয়া লিংক">
+        <input id="pasteLink" type="text" placeholder="সার্ভার থেকে পাওয়া লিংক" autocomplete="off" spellcheck="false" aria-label="সার্ভার থেকে পাওয়া লিংক">
         <button id="btnPaste" type="button">কানেক্ট</button>
       </div>
     </details>
@@ -199,8 +199,8 @@
 
 /* ===================== সেটিংস (এখানে বদলাবেন) ===================== */
 // নোটবুকের লিংক আসে config.js থেকে (ওই ফাইলেই নিজের GitHub নাম বসাবেন)।
-const COLAB_NOTEBOOK_URL = (window.APP_CONFIG && window.APP_CONFIG.notebookUrl) ||
-  "https://colab.research.google.com/github/YOUR-GITHUB-USERNAME/colab-starter/blob/main/notebook.ipynb";
+const RUNTIME_URL = (window.APP_CONFIG && window.APP_CONFIG.notebookUrl) ||
+  "https://colab.research.google.com/github/YOUR-GITHUB-USERNAME/runtime/blob/main/studio.ipynb";
 
 // শুধু এই ডোমেইনের সার্ভারেই ফাইল পাঠানো হবে (ভুয়া লিংক থেকে বাঁচতে)।
 // পরে স্থায়ী টানেল নিলে নিজের ডোমেইন এখানে যোগ করবেন, যেমন ".mytool.com"
@@ -264,7 +264,7 @@ async function api(path, opts = {}) {
 
 /* ===================== কানেকশন ===================== */
 function parseLink(text) {
-  // কোলাব যে লিংক দেয়: https://সাইট/#server=https://xxx.trycloudflare.com&key=abc
+  // সার্ভার যে লিংক দেয়: https://সাইট/#server=https://xxx.trycloudflare.com&key=abc
   let frag = "";
   const i = text.indexOf("#");
   frag = i >= 0 ? text.slice(i + 1) : text;
@@ -281,7 +281,7 @@ function dropConn(msg) {
   conn = null; store(null); render();
   setErr($("connErr"), msg);
 }
-const KEY_MISMATCH = "key মেলেনি। কোলাবে নতুন সেশন চালু হয়েছে মনে হচ্ছে। কোলাবের সবুজ \"সাইটে কানেক্ট করুন\" লিংকে আবার ক্লিক করুন।";
+const KEY_MISMATCH = "key মেলেনি। নতুন সেশন চালু হয়েছে মনে হচ্ছে। সার্ভারের সবুজ \"সাইটে কানেক্ট করুন\" লিংকে আবার ক্লিক করুন।";
 
 function setConn(c) {
   conn = c;
@@ -316,7 +316,7 @@ async function ping() {
       lastServer = conn.server;
       const saved = load();   // অন্য ট্যাবে নতুন কানেকশন থাকলে সেটা মুছে ফেলি না
       conn = null; if (!saved || saved.server === lastServer) store(null); render();
-      setErr($("connErr"), "ব্রাউজার কোলাবের ঠিকানায় পৌঁছাতে পারছে না (সেশন কেটে যেতে পারে, অথবা ব্রাউজার ঠিকানাটা আটকাচ্ছে)। নিচের টেস্ট লিংক খুলে দেখুন।");
+      setErr($("connErr"), "ব্রাউজার সার্ভারের ঠিকানায় পৌঁছাতে পারছে না (সেশন কেটে যেতে পারে, অথবা ব্রাউজার ঠিকানাটা আটকাচ্ছে)। নিচের টেস্ট লিংক খুলে দেখুন।");
       $("testTunnel").href = lastServer + "/health";
       show($("testTunnelWrap"), true);
     }
@@ -326,16 +326,16 @@ setInterval(ping, 6000);
 
 $("btnConnect").addEventListener("click", () => {
   setErr($("connErr"), "");
-  if (COLAB_NOTEBOOK_URL.includes("YOUR-GITHUB-USERNAME")) show($("cfgWarn"), true);
+  if (RUNTIME_URL.includes("YOUR-GITHUB-USERNAME")) show($("cfgWarn"), true);
   // window.open অবশ্যই ক্লিকের ভেতরেই ডাকতে হবে, নইলে ব্রাউজার পপআপ আটকায়
-  const w = window.open(COLAB_NOTEBOOK_URL, "colab_engine", "popup=yes,width=1100,height=780");
+  const w = window.open(RUNTIME_URL, "studio_runtime", "popup=yes,width=1100,height=780");
   if (!w) setErr($("connErr"), "পপআপ আটকে গেছে। ব্রাউজারের অ্যাড্রেস বারে পপআপ অনুমতি দিয়ে আবার চাপুন।");
 });
 
 $("btnDisconnect").addEventListener("click", async () => {
   if (conn) { try { await api("/shutdown", { method: "POST" }); } catch (e) {} }
   conn = null; store(null); render();
-  $("status").textContent = "ডিসকানেক্ট হয়েছে। কোলাব সেশন বন্ধ হচ্ছে।";
+  $("status").textContent = "ডিসকানেক্ট হয়েছে। সার্ভার বন্ধ হচ্ছে।";
 });
 
 function pasteConnect() {
@@ -444,7 +444,7 @@ function upload(form) {
       if (x.status >= 200 && x.status < 300 && d.id) resolve(d.id);
       else { const err = new Error(d.detail || "আপলোড ব্যর্থ (" + x.status + ")"); err.status = x.status; reject(err); }
     };
-    x.onerror = () => reject(new Error("সার্ভারে পৌঁছানো যায়নি। কোলাব চালু আছে কিনা দেখুন।"));
+    x.onerror = () => reject(new Error("সার্ভারে পৌঁছানো যায়নি। সার্ভার চালু আছে কিনা দেখুন।"));
     x.send(form);
   });
 }
@@ -473,7 +473,7 @@ $("btnRun").addEventListener("click", async () => {
         misses = 0;
       } catch (e) {
         if (e.status === 401 || e.status === 404) throw e;
-        if (++misses >= 8) throw new Error("কোলাবের সাথে যোগাযোগ কেটে গেছে।");
+        if (++misses >= 8) throw new Error("সার্ভারের সাথে যোগাযোগ কেটে গেছে।");
         continue;
       }
       setProgress(Math.max(5, j.progress || 0), j.message || "");
@@ -502,7 +502,7 @@ $("btnRun").addEventListener("click", async () => {
 $("btnDownload").addEventListener("click", () => { if (resultUrl) $("dl").click(); });
 
 /* ===================== শুরুতে ===================== */
-// কোলাবের লিংক থেকে এলে (#server=...&key=...) কানেক্ট করি, তারপর ঠিকানা থেকে মুছে ফেলি।
+// সার্ভারের লিংক থেকে এলে (#server=...&key=...) কানেক্ট করি, তারপর ঠিকানা থেকে মুছে ফেলি।
 // true ফেরত দিলে লিংক থেকে কানেক্ট হয়েছে।
 function connectFromHash() {
   if (location.hash.length <= 1) return false;

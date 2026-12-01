@@ -1,7 +1,7 @@
 // Vercel API: সঠিক key দিলে তবেই engine/ ফোল্ডারের কোড দেয়।
 // key রাখা হয় Vercel এর Environment Variable এ (ENGINE_KEY), কোডে নয়।
 //
-// কোলাব নোটবুক এভাবে ডাকে:  GET /api/engine   (header: X-Engine-Key: <key>)
+// রানটাইম নোটবুক এভাবে ডাকে:  GET /api/engine   (header: X-Engine-Key: <key>)
 // উত্তর: { version, files: { "process.py": "...", "server.py": "...", ... } }
 
 const crypto = require("crypto");
