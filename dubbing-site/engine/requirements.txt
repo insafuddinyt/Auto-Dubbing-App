@@ -2,3 +2,5 @@ fastapi
 uvicorn
 python-multipart
 edge-tts
+pydub
+audioop-lts; python_version >= "3.13"

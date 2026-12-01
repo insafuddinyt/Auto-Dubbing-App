@@ -165,6 +165,75 @@ def mix(voice_path, music_path, out_path, music_db=-14.0):
 
 
 # ---------------------------------------------------------------------------
+# টাইমস্ট্যাম্পওয়ালা মোড: [00:12] লাইন ঠিক ওই সেকেন্ডেই বসবে (আপনার আগের Colab কোডের মতো)
+# ---------------------------------------------------------------------------
+CUE_RE = re.compile(r"^\s*\[(\d+(?::\d+){1,2})\]\s*(.+)$")
+DUCK_DROP = -10      # কথার সময় মিউজিক আরও কত ডেসিবেল কমবে
+MAX_SPEEDUP = 1.6    # বড় লাইন সর্বোচ্চ এতগুণ দ্রুত করা হবে
+
+
+def _ts_ms(t):
+    s = 0
+    for x in t.split(":"):
+        s = s * 60 + int(x)
+    return s * 1000
+
+
+def parse_cues(text):
+    cues = []
+    for line in text.replace("\ufeff", "").splitlines():
+        m = CUE_RE.match(line.strip())
+        if m:
+            cues.append((_ts_ms(m.group(1)), m.group(2).strip()))
+    return cues
+
+
+def process_timed(cues, music_path, out_path, options, progress):
+    from pydub import AudioSegment
+    from pydub.silence import detect_nonsilent
+
+    try:
+        music_vol = float(options.get("music_db", -22))
+    except (TypeError, ValueError):
+        music_vol = -22.0
+    music_vol = max(-40.0, min(0.0, music_vol))
+
+    dub = AudioSegment.silent(duration=cues[-1][0] + 8000)
+    n = len(cues)
+    with tempfile.TemporaryDirectory() as td:
+        for i, (start, text) in enumerate(cues):
+            progress(5 + int(80 * i / n), f"ভয়েস বানানো হচ্ছে ({i + 1}/{n})")
+            end = cues[i + 1][0] if i + 1 < n else start + 6000
+            slot = max(end - start - 100, 500)
+            raw = os.path.join(td, f"t{i}.mp3")
+            fit = os.path.join(td, f"f{i}.mp3")
+            synthesize(text, raw, options)
+            seg = AudioSegment.from_file(raw)
+            if len(seg) > slot:
+                f = min(len(seg) / slot, MAX_SPEEDUP)
+                _run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw,
+                      "-filter:a", f"atempo={f:.4f}", fit])
+                seg = AudioSegment.from_file(fit)
+            dub = dub.overlay(seg, position=start)
+
+        progress(88, "মিউজিকের সাথে মেশানো হচ্ছে")
+        music = AudioSegment.from_file(music_path)
+        while len(music) < len(dub):
+            music += music
+        music = music[:len(dub)] + music_vol
+
+        speech = detect_nonsilent(dub, min_silence_len=400, silence_thresh=-45)
+        ducked = AudioSegment.silent(duration=0)
+        pos = 0
+        for a, b in speech:
+            ducked += music[pos:a]
+            ducked += (music[a:b] + DUCK_DROP).fade_in(150).fade_out(150)
+            pos = b
+        ducked += music[pos:]
+        dub.overlay(ducked).export(out_path, format="mp3")
+
+
+# ---------------------------------------------------------------------------
 # মূল ফাংশন (server.py এটাই ডাকে)
 # ---------------------------------------------------------------------------
 def process(text_path, music_path, out_path, options=None, progress=None):
@@ -179,6 +248,12 @@ def process(text_path, music_path, out_path, options=None, progress=None):
         text = f.read().strip()
     if not text:
         raise DubError("bangla.txt ফাঁকা।")
+
+    cues = parse_cues(text)
+    if cues:   # টাইমস্ট্যাম্প পাওয়া গেলে ঠিক সময়ে বসানোর মোড
+        process_timed(cues, music_path, out_path, options, progress)
+        progress(100, "শেষ")
+        return out_path
 
     chunks = split_text(text)
     if not chunks:

@@ -110,7 +110,7 @@ def create_job(
     music: UploadFile = File(...),
     voice: str = Form(default=""),
     music_db: str = Form(default="-14"),
-    rate: str = Form(default="+0%"),
+    rate: str = Form(default="+10%"),
     x_key: str = Header(default=None),
 ):
     _auth(x_key)
@@ -118,7 +118,7 @@ def create_job(
     if voice and voice not in engine.VOICES:
         raise HTTPException(status_code=400, detail="অজানা ভয়েস")
     if not (rate.startswith(("+", "-")) and rate.endswith("%") and rate[1:-1].isdigit()):
-        rate = "+0%"
+        rate = "+10%"
 
     jid = uuid.uuid4().hex[:12]
     d = os.path.join(WORK_DIR, jid)
