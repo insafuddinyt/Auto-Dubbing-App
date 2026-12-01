@@ -211,6 +211,15 @@ const FALLBACK_VOICES = {
   "bn-BD-PradeepNeural": "প্রদীপ (বাংলাদেশ, পুরুষ)",
   "bn-IN-TanishaaNeural": "তানিশা (ভারত, মহিলা)",
   "bn-IN-BashkarNeural": "ভাস্কর (ভারত, পুরুষ)",
+  "de-DE-KatjaNeural": "Katja (Germany, Female)",
+  "de-DE-AmalaNeural": "Amala (Germany, Female)",
+  "de-DE-ConradNeural": "Conrad (Germany, Male)",
+  "de-DE-KillianNeural": "Killian (Germany, Male)",
+  "it-IT-ElsaNeural": "Elsa (Italy, Female)",
+  "it-IT-IsabellaNeural": "Isabella (Italy, Female)",
+  "it-IT-DiegoNeural": "Diego (Italy, Male)",
+  "pl-PL-ZofiaNeural": "Zofia (Poland, Female)",
+  "pl-PL-MarekNeural": "Marek (Poland, Male)",
   "fr-FR-DeniseNeural": "Denise (France, Female)",
   "fr-FR-EloiseNeural": "Eloise (France, Female)",
   "fr-FR-HenriNeural": "Henri (France, Male)",
@@ -358,7 +367,7 @@ window.addEventListener("storage", (e) => {
 });
 
 /* ===================== ভয়েস লিস্ট ===================== */
-const LANGS = [["bn", "Bangla (বাংলা)"], ["fr", "France (ফরাসি)"], ["fil", "Philippine (ফিলিপিনো)"], ["ar", "Arabic (আরবি)"]];
+const LANGS = [["bn", "Bangla (বাংলা)"], ["de", "Germany (জার্মান)"], ["it", "Italy (ইতালিয়ান)"], ["pl", "Poland (পোলিশ)"], ["fr", "France (ফরাসি)"], ["fil", "Philippine (ফিলিপিনো)"], ["ar", "Arabic (আরবি)"]];
 let VOICE_MAP = {}, VOICE_DEF = "";
 function showVoices() {
   const code = $("lang").value;
