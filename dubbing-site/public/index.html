@@ -137,6 +137,7 @@
     <p id="connectHint" class="hint">বাটন চাপলে কোলাব একটা ছোট উইন্ডোতে খুলবে। সেখানে একবার <b>Runtime → Run all</b> চাপুন। কয়েক মিনিট পর কোলাবে একটা সবুজ লিংক আসবে, সেটায় ক্লিক করলে এখানে "কানেক্টেড" দেখাবে।</p>
     <div id="cfgWarn" class="note warn hidden">নোটবুকের লিংকে এখনো <code>YOUR-GITHUB-USERNAME</code> আছে। <code>public/config.js</code> ফাইলে নিজের GitHub নাম বসান।</div>
     <div id="connErr" class="note bad hidden"></div>
+    <p id="testTunnelWrap" class="hint hidden"><a id="testTunnel" href="#" target="_blank" rel="noopener">টানেল টেস্ট করুন</a> (লিংক খুললে <code>{"ok":true…}</code> দেখা গেলে টানেল ঠিক আছে। না খুললে আপনার ব্রাউজার বা নেটওয়ার্ক ঠিকানাটা আটকাচ্ছে।)</p>
     <details>
       <summary>লিংক ক্লিক না হলে এখানে পেস্ট করুন</summary>
       <div class="paste">
@@ -218,6 +219,7 @@ let files = { text: null, music: null };
 let busy = false;
 let failCount = 0;
 let resultUrl = null;
+let lastServer = "";
 
 function store(v) {
   try { v ? localStorage.setItem(STORE_KEY, JSON.stringify(v)) : localStorage.removeItem(STORE_KEY); } catch (e) {}
@@ -261,10 +263,18 @@ function parseLink(text) {
   return { server, key };
 }
 
+// কানেকশন বাতিল করে কারণ দেখাই (যেমন key না মিললে)
+function dropConn(msg) {
+  conn = null; store(null); render();
+  setErr($("connErr"), msg);
+}
+const KEY_MISMATCH = "key মেলেনি। কোলাবে নতুন সেশন চালু হয়েছে মনে হচ্ছে। কোলাবের সবুজ \"সাইটে কানেক্ট করুন\" লিংকে আবার ক্লিক করুন।";
+
 function setConn(c) {
   conn = c;
   store(c);
   failCount = 0;
+  show($("testTunnelWrap"), false);
   render();
   if (c) { loadVoices(); ping(); }
 }
@@ -289,9 +299,13 @@ async function ping() {
     setErr($("connErr"), "");
   } catch (e) {
     failCount++;
-    if (failCount >= 3 && !busy) {
-      conn = null; store(null); render();
-      setErr($("connErr"), "কোলাবের সাথে যোগাযোগ বন্ধ হয়ে গেছে (সেশন কেটে গেছে)। আবার কানেক্ট করুন।");
+    if (failCount >= 5 && !busy) {
+      lastServer = conn.server;
+      const saved = load();   // অন্য ট্যাবে নতুন কানেকশন থাকলে সেটা মুছে ফেলি না
+      conn = null; if (!saved || saved.server === lastServer) store(null); render();
+      setErr($("connErr"), "ব্রাউজার কোলাবের ঠিকানায় পৌঁছাতে পারছে না (সেশন কেটে যেতে পারে, অথবা ব্রাউজার ঠিকানাটা আটকাচ্ছে)। নিচের টেস্ট লিংক খুলে দেখুন।");
+      $("testTunnel").href = lastServer + "/health";
+      show($("testTunnelWrap"), true);
     }
   }
 }
@@ -346,7 +360,10 @@ async function loadVoices() {
   try {
     const d = await (await api("/voices")).json();
     fillVoices(d.voices, d.default);
-  } catch (e) { /* ডিফল্ট লিস্টই থাকবে */ }
+  } catch (e) {
+    // key ভুল হলে এখনই জানাই, ফাইল আপলোডের পরে নয়
+    if (e.status === 401) dropConn(KEY_MISMATCH);
+  }
 }
 fillVoices(FALLBACK_VOICES, "bn-BD-NabanitaNeural");
 
@@ -392,7 +409,7 @@ function upload(form) {
       let d = {};
       try { d = JSON.parse(x.responseText); } catch (e) {}
       if (x.status >= 200 && x.status < 300 && d.id) resolve(d.id);
-      else reject(new Error(d.detail || "আপলোড ব্যর্থ (" + x.status + ")"));
+      else { const err = new Error(d.detail || "আপলোড ব্যর্থ (" + x.status + ")"); err.status = x.status; reject(err); }
     };
     x.onerror = () => reject(new Error("সার্ভারে পৌঁছানো যায়নি। কোলাব চালু আছে কিনা দেখুন।"));
     x.send(form);
@@ -442,7 +459,8 @@ $("btnRun").addEventListener("click", async () => {
     $("resultCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) {
     setProgress(0, "");
-    setErr($("runErr"), e.message || "কিছু একটা ভুল হয়েছে");
+    if (e.status === 401) { dropConn(KEY_MISMATCH); setErr($("runErr"), ""); }
+    else setErr($("runErr"), e.message || "কিছু একটা ভুল হয়েছে");
   } finally {
     busy = false; render();
   }
