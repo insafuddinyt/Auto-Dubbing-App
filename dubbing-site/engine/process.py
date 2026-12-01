@@ -20,24 +20,21 @@ import tempfile
 # ---------------------------------------------------------------------------
 DEFAULT_VOICE = "bn-BD-NabanitaNeural"
 VOICES = {
-    "bn-BD-NabanitaNeural": "নবনীতা (বাংলাদেশ, মহিলা)",
-    "bn-BD-PradeepNeural": "প্রদীপ (বাংলাদেশ, পুরুষ)",
-    "bn-IN-TanishaaNeural": "তানিশা (ভারত, মহিলা)",
-    "bn-IN-BashkarNeural": "ভাস্কর (ভারত, পুরুষ)",
-    # ফরাসি
-    "fr-FR-DeniseNeural": "Denise (France, femme)",
-    "fr-FR-HenriNeural": "Henri (France, homme)",
-    "fr-FR-EloiseNeural": "Eloise (France, fille)",
-    "fr-CA-SylvieNeural": "Sylvie (Canada, femme)",
-    "fr-CA-JeanNeural": "Jean (Canada, homme)",
-    # ফিলিপিনো
-    "fil-PH-BlessicaNeural": "Blessica (Pilipinas, babae)",
-    "fil-PH-AngeloNeural": "Angelo (Pilipinas, lalaki)",
-    # আরবি
-    "ar-SA-ZariyahNeural": "زارية (السعودية، أنثى)",
-    "ar-SA-HamedNeural": "حامد (السعودية، ذكر)",
-    "ar-EG-SalmaNeural": "سلمى (مصر، أنثى)",
-    "ar-EG-ShakirNeural": "شاكر (مصر، ذكر)",
+    "bn-BD-NabanitaNeural": "Nabanita (Bangladesh, Female)",
+    "bn-BD-PradeepNeural": "Pradeep (Bangladesh, Male)",
+    "bn-IN-TanishaaNeural": "Tanishaa (India, Female)",
+    "bn-IN-BashkarNeural": "Bashkar (India, Male)",
+    "fr-FR-DeniseNeural": "Denise (France, Female)",
+    "fr-FR-EloiseNeural": "Eloise (France, Female)",
+    "fr-FR-HenriNeural": "Henri (France, Male)",
+    "fr-CA-SylvieNeural": "Sylvie (Canada, Female)",
+    "fr-CA-JeanNeural": "Jean (Canada, Male)",
+    "fil-PH-BlessicaNeural": "Blessica (Philippines, Female)",
+    "fil-PH-AngeloNeural": "Angelo (Philippines, Male)",
+    "ar-SA-ZariyahNeural": "Zariyah (Saudi Arabia, Female)",
+    "ar-SA-HamedNeural": "Hamed (Saudi Arabia, Male)",
+    "ar-EG-SalmaNeural": "Salma (Egypt, Female)",
+    "ar-EG-ShakirNeural": "Shakir (Egypt, Male)",
 }
 MAX_CHUNK_CHARS = 900   # একবারে এর বেশি অক্ষর TTS এ পাঠানো হবে না
 TAIL_SECONDS = 3        # ভয়েস শেষের পর মিউজিক আরও কতক্ষণ বাজবে

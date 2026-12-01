@@ -164,7 +164,9 @@
 
     <div class="opts">
       <div>
-        <label for="voice">ভাষা ও ভয়েস</label>
+        <label for="lang">ভাষা</label>
+        <select id="lang"></select>
+        <label for="voice" style="margin-top:10px">ভয়েস</label>
         <select id="voice"></select>
       </div>
       <div>
@@ -205,16 +207,21 @@ const COLAB_NOTEBOOK_URL = (window.APP_CONFIG && window.APP_CONFIG.notebookUrl) 
 const ALLOWED_HOST_SUFFIXES = [".trycloudflare.com"];
 
 const FALLBACK_VOICES = {
-  "bn-BD-NabanitaNeural": "নবনীতা (বাংলাদেশ, মহিলা)",
-  "bn-BD-PradeepNeural": "প্রদীপ (বাংলাদেশ, পুরুষ)",
-  "bn-IN-TanishaaNeural": "তানিশা (ভারত, মহিলা)",
-  "bn-IN-BashkarNeural": "ভাস্কর (ভারত, পুরুষ)",
-  "fr-FR-DeniseNeural": "Denise (France, femme)",
-  "fr-FR-HenriNeural": "Henri (France, homme)",
-  "fil-PH-BlessicaNeural": "Blessica (Pilipinas, babae)",
-  "fil-PH-AngeloNeural": "Angelo (Pilipinas, lalaki)",
-  "ar-SA-ZariyahNeural": "زارية (السعودية، أنثى)",
-  "ar-SA-HamedNeural": "حامد (السعودية، ذكر)"
+  "bn-BD-NabanitaNeural": "Nabanita (Bangladesh, Female)",
+  "bn-BD-PradeepNeural": "Pradeep (Bangladesh, Male)",
+  "bn-IN-TanishaaNeural": "Tanishaa (India, Female)",
+  "bn-IN-BashkarNeural": "Bashkar (India, Male)",
+  "fr-FR-DeniseNeural": "Denise (France, Female)",
+  "fr-FR-EloiseNeural": "Eloise (France, Female)",
+  "fr-FR-HenriNeural": "Henri (France, Male)",
+  "fr-CA-SylvieNeural": "Sylvie (Canada, Female)",
+  "fr-CA-JeanNeural": "Jean (Canada, Male)",
+  "fil-PH-BlessicaNeural": "Blessica (Philippines, Female)",
+  "fil-PH-AngeloNeural": "Angelo (Philippines, Male)",
+  "ar-SA-ZariyahNeural": "Zariyah (Saudi Arabia, Female)",
+  "ar-SA-HamedNeural": "Hamed (Saudi Arabia, Male)",
+  "ar-EG-SalmaNeural": "Salma (Egypt, Female)",
+  "ar-EG-ShakirNeural": "Shakir (Egypt, Male)"
 };
 const STORE_KEY = "dub_conn_v1";
 
@@ -351,25 +358,37 @@ window.addEventListener("storage", (e) => {
 });
 
 /* ===================== ভয়েস লিস্ট ===================== */
-const LANGS = [["bn", "বাংলা"], ["fr", "Français (ফরাসি)"], ["fil", "Filipino (ফিলিপিনো)"], ["ar", "العربية (আরবি)"]];
-function fillVoices(map, def) {
+const LANGS = [["bn", "Bangla (বাংলা)"], ["fr", "France (ফরাসি)"], ["fil", "Philippine (ফিলিপিনো)"], ["ar", "Arabic (আরবি)"]];
+let VOICE_MAP = {}, VOICE_DEF = "";
+function showVoices() {
+  const code = $("lang").value;
   const sel = $("voice");
-  const cur = sel.value;
   sel.textContent = "";
-  LANGS.forEach(([code, label]) => {
-    const ids = Object.keys(map).filter((id) => id.split("-")[0] === code);
-    if (!ids.length) return;
-    const g = document.createElement("optgroup");
-    g.label = label;
-    ids.forEach((id) => {
-      const o = document.createElement("option");
-      o.value = id; o.textContent = map[id];
-      g.appendChild(o);
-    });
-    sel.appendChild(g);
+  Object.entries(VOICE_MAP).filter(([id]) => id.split("-")[0] === code).forEach(([id, name]) => {
+    const o = document.createElement("option");
+    o.value = id; o.textContent = name;
+    sel.appendChild(o);
   });
-  sel.value = map[cur] ? cur : (def && map[def] ? def : Object.keys(map)[0]);
+  if (VOICE_MAP[VOICE_DEF] && VOICE_DEF.split("-")[0] === code) sel.value = VOICE_DEF;
 }
+function fillVoices(map, def) {
+  const curLang = $("lang").value;
+  const curVoice = $("voice").value;
+  VOICE_MAP = map; VOICE_DEF = def || "";
+  const lang = $("lang");
+  lang.textContent = "";
+  LANGS.forEach(([code, label]) => {
+    if (!Object.keys(map).some((id) => id.split("-")[0] === code)) return;
+    const o = document.createElement("option");
+    o.value = code; o.textContent = label;
+    lang.appendChild(o);
+  });
+  const keepLang = curLang && [...lang.options].some((o) => o.value === curLang);
+  lang.value = keepLang ? curLang : ((def || "bn").split("-")[0]);
+  showVoices();
+  if (keepLang && map[curVoice]) $("voice").value = curVoice;
+}
+$("lang").addEventListener("change", showVoices);
 async function loadVoices() {
   try {
     const d = await (await api("/voices")).json();
