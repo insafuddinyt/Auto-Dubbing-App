@@ -187,24 +187,28 @@ def mix(voice_path, music_path, out_path, music_db=-14.0):
 # ---------------------------------------------------------------------------
 # টাইমস্ট্যাম্পওয়ালা মোড: [00:12] লাইন ঠিক ওই সেকেন্ডেই বসবে 
 # ---------------------------------------------------------------------------
-CUE_RE = re.compile(r"^\s*\[(\d+(?::\d+){1,2})\]\s*(.+)$")
+CUE_RE = re.compile(r"^\s*\[(\d+):(\d+)(?::(\d+))?(?:[,.](\d{1,3}))?\]\s*(.+)$")
 DUCK_DROP = -10      # কথার সময় মিউজিক আরও কত ডেসিবেল কমবে
 MAX_SPEEDUP = 1.6    # বড় লাইন সর্বোচ্চ এতগুণ দ্রুত করা হবে
 
 
-def _ts_ms(t):
-    s = 0
-    for x in t.split(":"):
-        s = s * 60 + int(x)
-    return s * 1000
-
-
 def parse_cues(text):
+    """[mm:ss], [hh:mm:ss] এবং মিলিসেকেন্ডসহ [hh:mm:ss,mmm] তিন ফরম্যাটই চলে।"""
     cues = []
     for line in text.replace("\ufeff", "").splitlines():
         m = CUE_RE.match(line.strip())
-        if m:
-            cues.append((_ts_ms(m.group(1)), m.group(2).strip()))
+        if not m:
+            continue
+        a, b, c, frac, body = m.groups()
+        if c is None:                      # mm:ss
+            sec = int(a) * 60 + int(b)
+        else:                              # hh:mm:ss
+            sec = int(a) * 3600 + int(b) * 60 + int(c)
+        ms = sec * 1000 + (int((frac or "0").ljust(3, "0")) if frac else 0)
+        body = body.strip()
+        if body:
+            cues.append((ms, body))
+    cues.sort(key=lambda x: x[0])
     return cues
 
 
