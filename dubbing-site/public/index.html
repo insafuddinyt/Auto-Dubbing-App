@@ -530,7 +530,7 @@ $("btnRun").addEventListener("click", async () => {
     form.append("music_db", $("musicDb").value);
     const id = await upload(form);
 
-    let misses = 0;
+    let misses = 0, lastJob = null;
     for (;;) {
       await sleep(1500);
       let j;
@@ -542,11 +542,13 @@ $("btnRun").addEventListener("click", async () => {
         if (++misses >= 8) throw new Error("সার্ভারের সাথে যোগাযোগ কেটে গেছে।");
         continue;
       }
+      lastJob = j;
       setProgress(Math.max(5, j.progress || 0), j.message || "");
       if (j.status === "error") throw new Error(j.error || "কাজ ব্যর্থ হয়েছে");
       if (j.status === "done") break;
     }
 
+    const doneNote = (lastJob && /ভিডিওর/.test(lastJob.message || "")) ? lastJob.message : "";
     setProgress(100, "রেজাল্ট নামানো হচ্ছে…");
     const blob = await (await api("/jobs/" + id + "/result")).blob();
     if (resultUrl) URL.revokeObjectURL(resultUrl);
@@ -554,7 +556,7 @@ $("btnRun").addEventListener("click", async () => {
     $("player").src = resultUrl;
     $("dl").href = resultUrl;
     show($("resultCard"), true);
-    setProgress(100, "হয়ে গেছে। নিচে শুনুন বা ডাউনলোড করুন।");
+    setProgress(100, "হয়ে গেছে। নিচে শুনুন বা ডাউনলোড করুন।" + (doneNote ? " " + doneNote + "।" : ""));
     $("resultCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) {
     setProgress(0, "");

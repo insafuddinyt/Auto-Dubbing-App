@@ -80,7 +80,7 @@ def _worker():
         job["status"] = "running"
         try:
             engine.process(job["text"], job["music"], job["out"], job["options"], progress)
-            job["status"], job["progress"], job["message"] = "done", 100, "শেষ"
+            job["status"], job["progress"], job["message"] = "done", 100, job["options"].get("note") or "শেষ"
         except engine.DubError as e:
             job["status"], job["error"] = "error", str(e)
         except Exception as e:  # noqa: BLE001

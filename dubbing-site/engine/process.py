@@ -224,6 +224,13 @@ def process_timed(cues, music_path, out_path, options, progress):
         music_vol = -22.0
     music_vol = max(-40.0, min(0.0, music_vol))
 
+    # স্ক্রিপ্ট মাঝখান (৩০ সেকেন্ডের পরে) থেকে শুরু হলে ফাইলও ওই জায়গা থেকেই শুরু হবে,
+    # শুরুর ফাঁকা অংশ বাদ যাবে। সময় আর ভিডিওর কোথায় বসাতে হবে সেটা বার্তায় জানানো হয়।
+    offset = cues[0][0] if cues[0][0] >= 30000 else 0
+    if offset:
+        cues = [(ms - offset, tag, text) for ms, tag, text in cues]
+        t = offset // 1000
+        options["note"] = "ফাইল ভিডিওর %02d:%02d:%02d থেকে শুরু, এডিটরে ওই সময়ে বসান" % (t // 3600, t % 3600 // 60, t % 60)
     dub = AudioSegment.silent(duration=cues[-1][0] + 8000)
     n = len(cues)
     with tempfile.TemporaryDirectory() as td:
