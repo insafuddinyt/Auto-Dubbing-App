@@ -109,7 +109,7 @@ def health():
 @app.post("/jobs")
 def create_job(
     text: UploadFile = File(...),
-    music: UploadFile = File(...),
+    music: UploadFile | None = File(default=None),
     voice: str = Form(default=""),
     music_db: str = Form(default="-14"),
     rate: str = Form(default="+10%"),
@@ -139,7 +139,10 @@ def create_job(
     try:
         t, m, out = os.path.join(d, "bangla.txt"), os.path.join(d, "music.mp3"), os.path.join(d, "final_audio.mp3")
         _save_upload(text, t)
-        _save_upload(music, m)
+        if music is not None and getattr(music, "filename", ""):
+            _save_upload(music, m)
+        else:
+            m = None
     except HTTPException:
         shutil.rmtree(d, ignore_errors=True)
         raise

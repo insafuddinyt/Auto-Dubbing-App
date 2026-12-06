@@ -246,6 +246,10 @@ def process_timed(cues, music_path, out_path, options, progress):
                 seg = AudioSegment.from_file(fit)
             dub = dub.overlay(seg, position=start)
 
+        if not music_path:
+            progress(95, "ফাইল তৈরি হচ্ছে")
+            dub.export(out_path, format="mp3")
+            return
         progress(88, "মিউজিকের সাথে মেশানো হচ্ছে")
         music = AudioSegment.from_file(music_path)
         while len(music) < len(dub):
@@ -308,8 +312,13 @@ def process(text_path, music_path, out_path, options=None, progress=None):
         voice = os.path.join(td, "voice.mp3")
         _concat(parts, voice)
 
-        progress(92, "মিউজিকের সাথে মেশানো হচ্ছে")
-        mix(voice, music_path, out_path, music_db)
+        if music_path:
+            progress(92, "মিউজিকের সাথে মেশানো হচ্ছে")
+            mix(voice, music_path, out_path, music_db)
+        else:
+            progress(95, "ফাইল তৈরি হচ্ছে")
+            _run(["ffmpeg", "-y", "-loglevel", "error", "-i", voice, "-ar", "44100", "-ac", "2",
+                  "-c:a", "libmp3lame", "-q:a", "2", out_path])
 
     progress(100, "শেষ")
     return out_path

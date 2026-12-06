@@ -156,8 +156,8 @@
         <input id="fileText" type="file" accept=".txt,text/plain">
       </label>
       <label class="drop" id="dropMusic" tabindex="0">
-        <span class="label">music.mp3</span>
-        <span class="file" id="fileMusicName">ব্যাকগ্রাউন্ড মিউজিক (.mp3) টেনে আনুন বা ক্লিক করুন</span>
+        <span class="label">music.mp3 (ঐচ্ছিক)</span>
+        <span class="file" id="fileMusicName">ব্যাকগ্রাউন্ড মিউজিক (.mp3), ঐচ্ছিক</span>
         <input id="fileMusic" type="file" accept=".mp3,audio/mpeg,audio/*">
       </label>
     </div>
@@ -314,7 +314,7 @@ function render() {
   show($("btnConnect"), !on);
   show($("btnDisconnect"), on);
   show($("connectHint"), !on);
-  $("btnRun").disabled = !(on && files.text && files.music) || busy;
+  $("btnRun").disabled = !(on && files.text) || busy;
 }
 
 async function ping() {
@@ -512,7 +512,7 @@ function upload(form) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 $("btnRun").addEventListener("click", async () => {
-  if (!conn || !files.text || !files.music || busy) return;
+  if (!conn || !files.text || busy) return;
   busy = true; render();
   setErr($("runErr"), "");
   show($("resultCard"), false);
@@ -520,7 +520,7 @@ $("btnRun").addEventListener("click", async () => {
   try {
     const form = new FormData();
     form.append("text", files.text, "bangla.txt");
-    form.append("music", files.music, "music.mp3");
+    if (files.music) form.append("music", files.music, "music.mp3");
     form.append("voice", $("voice").value);
     if (speakerTags.length) {
       const vm = {};
