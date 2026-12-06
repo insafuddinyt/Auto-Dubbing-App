@@ -190,7 +190,10 @@ def mix(voice_path, music_path, out_path, music_db=-14.0):
 # ---------------------------------------------------------------------------
 CUE_RE = re.compile(r"^\s*\[(\d+):(\d+)(?::(\d+))?(?:[,.](\d{1,3}))?\]\s*(?:\[([MFNmfn]\d{0,2})\]\s*)?(.+)$")
 DUCK_DROP = -10      # কথার সময় মিউজিক আরও কত ডেসিবেল কমবে
-MAX_SPEEDUP = 1.6    # বড় লাইন সর্বোচ্চ এতগুণ দ্রুত করা হবে
+MAX_SPEEDUP = 1.5    # বড় লাইন সর্বোচ্চ এতগুণ দ্রুত করা হবে
+MERGE_MAX_GAP = 4000     # একই বক্তার এত মিলিসেকেন্ডের মধ্যের ভাঙা টুকরো জোড়া হবে
+MERGE_MAX_CHARS = 240
+SENT_END = re.compile(r"[।!?\.…؟][\"'”’»)\]]*\s*$")
 
 
 def parse_cues(text):
@@ -214,6 +217,21 @@ def parse_cues(text):
     return cues
 
 
+def merge_fragments(cues):
+    """একই বক্তার ভাঙা বাক্যের টুকরো জোড়া লাগায়, যেন একটা বাক্য একবারেই পড়া হয়।
+    আগের লাইন বাক্য শেষ না করলে, সময় কাছাকাছি হলে, পরের লাইন তার সাথে জুড়ে যায়।"""
+    out = []
+    for ms, tag, text in cues:
+        if out:
+            pms, ptag, ptext = out[-1]
+            if (ptag == tag and not SENT_END.search(ptext.strip())
+                    and ms - pms <= MERGE_MAX_GAP and len(ptext) + len(text) <= MERGE_MAX_CHARS):
+                out[-1] = (pms, ptag, ptext.strip() + " " + text.strip())
+                continue
+        out.append((ms, tag, text))
+    return out
+
+
 def process_timed(cues, music_path, out_path, options, progress):
     from pydub import AudioSegment
     from pydub.silence import detect_nonsilent
@@ -226,13 +244,15 @@ def process_timed(cues, music_path, out_path, options, progress):
 
     # স্ক্রিপ্ট মাঝখান (৩০ সেকেন্ডের পরে) থেকে শুরু হলে ফাইলও ওই জায়গা থেকেই শুরু হবে,
     # শুরুর ফাঁকা অংশ বাদ যাবে। সময় আর ভিডিওর কোথায় বসাতে হবে সেটা বার্তায় জানানো হয়।
+    cues = merge_fragments(cues)
     offset = cues[0][0] if cues[0][0] >= 30000 else 0
     if offset:
         cues = [(ms - offset, tag, text) for ms, tag, text in cues]
         t = offset // 1000
         options["note"] = "ফাইল ভিডিওর %02d:%02d:%02d থেকে শুরু, এডিটরে ওই সময়ে বসান" % (t // 3600, t % 3600 // 60, t % 60)
-    dub = AudioSegment.silent(duration=cues[-1][0] + 8000)
+    dub = AudioSegment.silent(duration=cues[-1][0] + 14000)   # শেষে একটু বাড়তি জায়গা (গড়িয়ে যাওয়া লাইনের জন্য)
     n = len(cues)
+    prev_end = 0
     with tempfile.TemporaryDirectory() as td:
         for i, (start, tag, text) in enumerate(cues):
             progress(5 + int(80 * i / n), f"ভয়েস বানানো হচ্ছে ({i + 1}/{n})")
@@ -251,7 +271,10 @@ def process_timed(cues, music_path, out_path, options, progress):
                 _run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw,
                       "-filter:a", f"atempo={f:.4f}", fit])
                 seg = AudioSegment.from_file(fit)
-            dub = dub.overlay(seg, position=start)
+            # আগের লাইন গড়িয়ে এলে এই লাইন সামান্য পরে শুরু হয়, ওপর-নিচ হয় না
+            pos = max(start, prev_end + 60)
+            dub = dub.overlay(seg, position=pos)
+            prev_end = pos + len(seg)
 
         if not music_path:
             progress(95, "ফাইল তৈরি হচ্ছে")

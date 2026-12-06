@@ -112,7 +112,7 @@ def create_job(
     music: UploadFile | None = File(default=None),
     voice: str = Form(default=""),
     music_db: str = Form(default="-14"),
-    rate: str = Form(default="+10%"),
+    rate: str = Form(default="+0%"),
     voice_map: str = Form(default=""),
     x_key: str = Header(default=None),
 ):
@@ -121,7 +121,7 @@ def create_job(
     if voice and voice not in engine.VOICES:
         raise HTTPException(status_code=400, detail="অজানা ভয়েস")
     if not (rate.startswith(("+", "-")) and rate.endswith("%") and rate[1:-1].isdigit()):
-        rate = "+10%"
+        rate = "+0%"
 
     vmap = {}
     if voice_map:
