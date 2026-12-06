@@ -71,6 +71,7 @@ def clean_text(text):
     text = re.sub(rf"(?m)^\s*{_T}\s*[-–—:|]?\s*", "", text)
     # SRT এর শুধু-সংখ্যার লাইন (1, 2, 3 ...)
     text = re.sub(rf"(?m)^\s*[{_D}]+\s*$", "", text)
+    text = re.sub(r"(?m)^(\s*)\[[MFNmfn]\d{0,2}\]\s*", r"\1", text)   # বক্তার ট্যাগ [M1] [F1] [N]
     # স্পিকার লেবেল: "Speaker 1:" / "বক্তা:" / "Narrator:"
     text = re.sub(r"(?mi)^\s*(?:speaker\s*\d*|narrator|narrateur|narrador|বক্তা|ভয়েস|المعلق|الراوي)\s*:\s*", "", text)
     return text
@@ -187,19 +188,20 @@ def mix(voice_path, music_path, out_path, music_db=-14.0):
 # ---------------------------------------------------------------------------
 # টাইমস্ট্যাম্পওয়ালা মোড: [00:12] লাইন ঠিক ওই সেকেন্ডেই বসবে 
 # ---------------------------------------------------------------------------
-CUE_RE = re.compile(r"^\s*\[(\d+):(\d+)(?::(\d+))?(?:[,.](\d{1,3}))?\]\s*(.+)$")
+CUE_RE = re.compile(r"^\s*\[(\d+):(\d+)(?::(\d+))?(?:[,.](\d{1,3}))?\]\s*(?:\[([MFNmfn]\d{0,2})\]\s*)?(.+)$")
 DUCK_DROP = -10      # কথার সময় মিউজিক আরও কত ডেসিবেল কমবে
 MAX_SPEEDUP = 1.6    # বড় লাইন সর্বোচ্চ এতগুণ দ্রুত করা হবে
 
 
 def parse_cues(text):
-    """[mm:ss], [hh:mm:ss] এবং মিলিসেকেন্ডসহ [hh:mm:ss,mmm] তিন ফরম্যাটই চলে।"""
+    """[mm:ss], [hh:mm:ss], [hh:mm:ss,mmm] চলে। সময়ের পরে ঐচ্ছিক বক্তার ট্যাগ: [M1] [F2] [N]।
+    ফেরত দেয়: (মিলিসেকেন্ড, ট্যাগ বা None, লেখা)"""
     cues = []
     for line in text.replace("\ufeff", "").splitlines():
         m = CUE_RE.match(line.strip())
         if not m:
             continue
-        a, b, c, frac, body = m.groups()
+        a, b, c, frac, tag, body = m.groups()
         if c is None:                      # mm:ss
             sec = int(a) * 60 + int(b)
         else:                              # hh:mm:ss
@@ -207,7 +209,7 @@ def parse_cues(text):
         ms = sec * 1000 + (int((frac or "0").ljust(3, "0")) if frac else 0)
         body = body.strip()
         if body:
-            cues.append((ms, body))
+            cues.append((ms, tag.upper() if tag else None, body))
     cues.sort(key=lambda x: x[0])
     return cues
 
@@ -225,13 +227,17 @@ def process_timed(cues, music_path, out_path, options, progress):
     dub = AudioSegment.silent(duration=cues[-1][0] + 8000)
     n = len(cues)
     with tempfile.TemporaryDirectory() as td:
-        for i, (start, text) in enumerate(cues):
+        for i, (start, tag, text) in enumerate(cues):
             progress(5 + int(80 * i / n), f"ভয়েস বানানো হচ্ছে ({i + 1}/{n})")
             end = cues[i + 1][0] if i + 1 < n else start + 6000
             slot = max(end - start - 100, 500)
             raw = os.path.join(td, f"t{i}.mp3")
             fit = os.path.join(td, f"f{i}.mp3")
-            synthesize(text, raw, options)
+            opt = dict(options)
+            vmap = options.get("voice_map") or {}
+            if tag and vmap.get(tag):
+                opt["voice"] = vmap[tag]
+            synthesize(text, raw, opt)
             seg = AudioSegment.from_file(raw)
             if len(seg) > slot:
                 f = min(len(seg) / slot, MAX_SPEEDUP)

@@ -162,6 +162,11 @@
       </label>
     </div>
 
+    <div id="speakerBox" hidden style="margin-top:14px">
+      <label style="display:block;font-size:14px;color:var(--muted);margin-bottom:6px">চরিত্র ও ভয়েস (ফাইল থেকে নিজে ধরা হয়েছে)</label>
+      <div id="speakerRows" style="display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center"></div>
+    </div>
+
     <div class="opts">
       <div>
         <label for="lang">ভাষা</label>
@@ -397,7 +402,8 @@ function fillVoices(map, def) {
   showVoices();
   if (keepLang && map[curVoice]) $("voice").value = curVoice;
 }
-$("lang").addEventListener("change", showVoices);
+$("lang").addEventListener("change", () => { showVoices(); buildSpeakers(); });
+$("voice").addEventListener("change", () => buildSpeakers());
 async function loadVoices() {
   try {
     const d = await (await api("/voices")).json();
@@ -409,6 +415,51 @@ async function loadVoices() {
 }
 fillVoices(FALLBACK_VOICES, "bn-BD-NabanitaNeural");
 
+/* ===================== চরিত্র (বক্তার ট্যাগ) ===================== */
+let speakerTags = [];
+const voiceGender = (id) => (/Female|মহিলা/.test(VOICE_MAP[id] || "") ? "F" : "M");
+function defaultVoiceFor(tag) {
+  const main = $("voice").value;
+  const g = tag[0], n = parseInt(tag.slice(1) || "1", 10);
+  if (g === "N") return main;
+  const lang = $("lang").value;
+  const c = Object.keys(VOICE_MAP).filter((id) => id.split("-")[0] === lang && voiceGender(id) === g);
+  return c.length ? c[(n - 1) % c.length] : main;
+}
+function buildSpeakers() {
+  const box = $("speakerBox"), rows = $("speakerRows");
+  rows.textContent = "";
+  box.hidden = speakerTags.length === 0;
+  speakerTags.forEach((tag) => {
+    const l = document.createElement("span");
+    l.textContent = tag === "N" ? "N (ন্যারেটর)" : tag[0] === "F" ? tag + " (নারী)" : tag + " (পুরুষ)";
+    l.style.fontSize = "14px";
+    const sel = document.createElement("select");
+    sel.dataset.tag = tag;
+    LANGS.forEach(([code, label]) => {
+      const ids = Object.keys(VOICE_MAP).filter((id) => id.split("-")[0] === code);
+      if (!ids.length) return;
+      const g = document.createElement("optgroup"); g.label = label;
+      ids.forEach((id) => { const o = document.createElement("option"); o.value = id; o.textContent = VOICE_MAP[id]; g.appendChild(o); });
+      sel.appendChild(g);
+    });
+    sel.value = defaultVoiceFor(tag);
+    rows.appendChild(l); rows.appendChild(sel);
+  });
+}
+async function scanSpeakers(f) {
+  try {
+    const t = await f.text();
+    const found = new Set();
+    t.split(/\r?\n/).forEach((ln) => {
+      const m = /^\s*\[[\d:.,]+\]\s*\[([MFNmfn]\d{0,2})\]/.exec(ln);
+      if (m) found.add(m[1].toUpperCase());
+    });
+    speakerTags = [...found].sort();
+  } catch (e) { speakerTags = []; }
+  buildSpeakers();
+}
+
 /* ===================== ফাইল বাছাই ===================== */
 function bindDrop(zoneId, inputId, nameId, kind, test, placeholder) {
   const zone = $(zoneId), input = $(inputId), nameEl = $(nameId);
@@ -418,6 +469,7 @@ function bindDrop(zoneId, inputId, nameId, kind, test, placeholder) {
     files[kind] = f;
     nameEl.textContent = f.name + " (" + fmtSize(f.size) + ")";
     zone.classList.add("filled");
+    if (kind === "text") scanSpeakers(f);
     render();
   }
   input.addEventListener("change", () => set(input.files[0]));
@@ -470,6 +522,11 @@ $("btnRun").addEventListener("click", async () => {
     form.append("text", files.text, "bangla.txt");
     form.append("music", files.music, "music.mp3");
     form.append("voice", $("voice").value);
+    if (speakerTags.length) {
+      const vm = {};
+      document.querySelectorAll("#speakerRows select").forEach((s) => { vm[s.dataset.tag] = s.value; });
+      form.append("voice_map", JSON.stringify(vm));
+    }
     form.append("music_db", $("musicDb").value);
     const id = await upload(form);
 

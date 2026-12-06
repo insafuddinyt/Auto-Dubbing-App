@@ -7,7 +7,9 @@
   - ইউজারের পাঠানো কোড কখনো চালানো হয় না, শুধু ফাইল (txt, mp3) নেওয়া হয়।
 """
 import hmac
+import json
 import os
+import re
 import queue
 import shutil
 import tempfile
@@ -111,6 +113,7 @@ def create_job(
     voice: str = Form(default=""),
     music_db: str = Form(default="-14"),
     rate: str = Form(default="+10%"),
+    voice_map: str = Form(default=""),
     x_key: str = Header(default=None),
 ):
     _auth(x_key)
@@ -119,6 +122,16 @@ def create_job(
         raise HTTPException(status_code=400, detail="অজানা ভয়েস")
     if not (rate.startswith(("+", "-")) and rate.endswith("%") and rate[1:-1].isdigit()):
         rate = "+10%"
+
+    vmap = {}
+    if voice_map:
+        try:
+            raw = json.loads(voice_map)
+            for k, v in list(raw.items())[:30]:
+                if re.fullmatch(r"[MFN]\d{0,2}", str(k).upper()) and v in engine.VOICES:
+                    vmap[str(k).upper()] = v
+        except Exception:
+            raise HTTPException(status_code=400, detail="চরিত্রের ভয়েস তালিকা ভুল")
 
     jid = uuid.uuid4().hex[:12]
     d = os.path.join(WORK_DIR, jid)
@@ -133,7 +146,7 @@ def create_job(
 
     JOBS[jid] = {
         "id": jid, "dir": d, "text": t, "music": m, "out": out,
-        "options": {"voice": voice or None, "music_db": music_db, "rate": rate},
+        "options": {"voice": voice or None, "music_db": music_db, "rate": rate, "voice_map": vmap},
         "status": "queued", "progress": 0, "message": "লাইনে আছে", "error": None,
         "updated": time.time(),
     }
