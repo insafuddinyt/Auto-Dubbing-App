@@ -49,6 +49,13 @@ MAX_CHUNK_CHARS = 900   # একবারে এর বেশি অক্ষর
 TAIL_SECONDS = 3        # ভয়েস শেষের পর মিউজিক আরও কতক্ষণ বাজবে
 
 
+try:
+    import clone
+    clone.register(VOICES)
+except Exception:  # noqa: BLE001
+    clone = None
+
+
 class DubError(Exception):
     """ইউজারকে দেখানোর মতো পরিষ্কার এরর।"""
 
@@ -106,6 +113,25 @@ def split_text(text, limit=MAX_CHUNK_CHARS):
 # ---------------------------------------------------------------------------
 # ধাপ ২: বাংলা টেক্সট থেকে ভয়েস  <<<  আপনার নিজের কোড এখানে বসান  >>>
 # ---------------------------------------------------------------------------
+def _apply_clone(mp3_path, voice_id, options):
+    """mp3_path এর ভয়েসকে ক্লোন ভয়েসে বদলে একই জায়গায় mp3 রাখে। ব্যর্থ হলে সাধারণ ভয়েসই থাকে।"""
+    wav_in, wav_out = mp3_path + ".in.wav", mp3_path + ".out.wav"
+    try:
+        _run(["ffmpeg", "-y", "-loglevel", "error", "-i", mp3_path, "-ar", "22050", "-ac", "1", wav_in])
+        clone.convert(wav_in, voice_id, wav_out)
+        tmp = mp3_path + ".new.mp3"
+        _run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_out, "-c:a", "libmp3lame", "-q:a", "2", tmp])
+        os.replace(tmp, mp3_path)
+    except Exception:  # noqa: BLE001
+        options["note"] = "কিছু লাইনে ক্লোন ভয়েস কাজ করেনি, সাধারণ ভয়েস ব্যবহার হয়েছে"
+    finally:
+        for f in (wav_in, wav_out):
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+
+
 def synthesize(text, out_path, options):
     """একটা টেক্সট অংশ থেকে একটা অডিও ফাইল (out_path, mp3) বানাবে।
 
@@ -117,6 +143,12 @@ def synthesize(text, out_path, options):
 
     voice = options.get("voice") or DEFAULT_VOICE
     rate = options.get("rate") or "+0%"
+    cloned = None
+    if clone and clone.is_clone(voice):
+        if options.get("clone_ok"):
+            cloned, voice = voice, clone.base_voice(voice)   # আগে সাধারণ ভয়েসে বানিয়ে পরে ক্লোন করা হবে
+        else:
+            voice = clone.base_voice(voice)
 
     async def _run():
         await edge_tts.Communicate(text, voice, rate=rate).save(out_path)
@@ -126,6 +158,8 @@ def synthesize(text, out_path, options):
         try:
             asyncio.run(_run())
             if os.path.exists(out_path) and os.path.getsize(out_path) > 0:
+                if cloned:
+                    _apply_clone(out_path, cloned, options)
                 return
         except Exception as e:  # noqa: BLE001
             last = e
@@ -312,6 +346,11 @@ def process(text_path, music_path, out_path, options=None, progress=None):
         text = f.read().strip()
     if not text:
         raise DubError("bangla.txt ফাঁকা।")
+
+    if clone and clone.used(options):
+        options["clone_ok"] = clone.ensure_ready(progress)
+        if not options["clone_ok"]:
+            options["note"] = "ক্লোন মডেল চালু করা যায়নি, সাধারণ ভয়েস ব্যবহার হয়েছে"
 
     cues = parse_cues(text)
     if cues:   # টাইমস্ট্যাম্প পাওয়া গেলে ঠিক সময়ে বসানোর মোড

@@ -1,0 +1,47 @@
+[
+ {
+  "id": "bn-clone-m1",
+  "label": "ক্লোন · পুরুষ ১ (পুরুষ)",
+  "gender": "M"
+ },
+ {
+  "id": "bn-clone-m2",
+  "label": "ক্লোন · পুরুষ ২ (পুরুষ)",
+  "gender": "M"
+ },
+ {
+  "id": "bn-clone-m3",
+  "label": "ক্লোন · পুরুষ ৩ (পুরুষ)",
+  "gender": "M"
+ },
+ {
+  "id": "bn-clone-m4",
+  "label": "ক্লোন · পুরুষ ৪ (পুরুষ)",
+  "gender": "M"
+ },
+ {
+  "id": "bn-clone-m5",
+  "label": "ক্লোন · পুরুষ ৫ তথ্যমূলক (পুরুষ)",
+  "gender": "M"
+ },
+ {
+  "id": "bn-clone-f1",
+  "label": "ক্লোন · নারী ১ (মহিলা)",
+  "gender": "F"
+ },
+ {
+  "id": "bn-clone-f2",
+  "label": "ক্লোন · নারী ২ (মহিলা)",
+  "gender": "F"
+ },
+ {
+  "id": "bn-clone-f3",
+  "label": "ক্লোন · নারী ৩ (মহিলা)",
+  "gender": "F"
+ },
+ {
+  "id": "bn-clone-f4",
+  "label": "ক্লোন · নারী ৪ (মহিলা)",
+  "gender": "F"
+ }
+]
