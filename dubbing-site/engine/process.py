@@ -122,8 +122,8 @@ def _apply_clone(mp3_path, voice_id, options):
         tmp = mp3_path + ".new.mp3"
         _run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_out, "-c:a", "libmp3lame", "-q:a", "2", tmp])
         os.replace(tmp, mp3_path)
-    except Exception:  # noqa: BLE001
-        options["note"] = "কিছু লাইনে ক্লোন ভয়েস কাজ করেনি, সাধারণ ভয়েস ব্যবহার হয়েছে"
+    except Exception as e:  # noqa: BLE001
+        clone.ERRORS.append(str(e)[-200:])
     finally:
         for f in (wav_in, wav_out):
             try:
@@ -335,6 +335,15 @@ def process_timed(cues, music_path, out_path, options, progress):
 # মূল ফাংশন (server.py এটাই ডাকে)
 # ---------------------------------------------------------------------------
 def process(text_path, music_path, out_path, options=None, progress=None):
+    options = options if options is not None else {}
+    try:
+        return _process_inner(text_path, music_path, out_path, options, progress)
+    finally:
+        if clone and clone.ERRORS:
+            options["note"] = "ক্লোন ভয়েস কাজ করেনি, সাধারণ ভয়েস ব্যবহার হয়েছে। কারণ: " + clone.ERRORS[-1]
+
+
+def _process_inner(text_path, music_path, out_path, options=None, progress=None):
     """bangla.txt + music.mp3  ->  final_audio.mp3
 
     progress(percent:int, message:str) বললে সাইটে প্রগ্রেস দেখা যাবে।
@@ -348,9 +357,8 @@ def process(text_path, music_path, out_path, options=None, progress=None):
         raise DubError("bangla.txt ফাঁকা।")
 
     if clone and clone.used(options):
+        clone.ERRORS.clear()
         options["clone_ok"] = clone.ensure_ready(progress)
-        if not options["clone_ok"]:
-            options["note"] = "ক্লোন মডেল চালু করা যায়নি, সাধারণ ভয়েস ব্যবহার হয়েছে"
 
     cues = parse_cues(text)
     if cues:   # টাইমস্ট্যাম্প পাওয়া গেলে ঠিক সময়ে বসানোর মোড

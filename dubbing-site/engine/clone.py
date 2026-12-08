@@ -18,6 +18,8 @@ PIP = ["librosa", "scipy", "soundfile", "munch", "einops", "pydub", "hydra-core"
 
 _LOCK = threading.Lock()
 _proc = None
+ERRORS = []          # ক্লোন ব্যর্থ হলে কারণ এখানে জমে, শেষে সাইটে দেখানো হয়
+LOG = os.environ.get('CLONE_LOG', '/tmp/clone_worker.log')
 
 
 def manifest():
@@ -57,7 +59,8 @@ def ensure_ready(progress):
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "protobuf==6.33.5"], check=True, timeout=300)
         open(os.path.join(SEEDVC_DIR, ".ready"), "w").write("ok")
         return True
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        ERRORS.append("ইন্সটল: " + str(e)[-160:])
         return False
 
 
@@ -68,11 +71,16 @@ def _worker():
     env = dict(os.environ, USE_TF="0", USE_FLAX="0")
     _proc = subprocess.Popen(
         [sys.executable, os.path.join(HERE, "clone_worker.py"), SEEDVC_DIR],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(LOG, 'w'), text=True, env=env)
     first = _proc.stdout.readline()
     if not first or '"ready"' not in first:
         _proc = None
-        raise RuntimeError("ক্লোন মডেল চালু হয়নি")
+        tail = ""
+        try:
+            tail = open(LOG, encoding="utf-8", errors="replace").read()[-300:]
+        except OSError:
+            pass
+        raise RuntimeError("ক্লোন মডেল চালু হয়নি: " + tail)
     return _proc
 
 
