@@ -46,7 +46,7 @@ for line in sys.stdin:
         req = json.loads(line)
         outdir = tempfile.mkdtemp(prefix="vc_")
         args = argparse.Namespace(
-            source=req["src"], target=req["ref"], output=outdir, diffusion_steps=30,
+            source=req["src"], target=req["ref"], output=outdir, diffusion_steps=int(os.environ.get('CLONE_STEPS', '40')),
             length_adjust=1.0, inference_cfg_rate=0.7, f0_condition=False, auto_f0_adjust=False,
             semi_tone_shift=0, checkpoint=None, config=None, fp16=True)
         inference.main(args)

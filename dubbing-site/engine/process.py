@@ -120,7 +120,14 @@ def _apply_clone(mp3_path, voice_id, options):
         _run(["ffmpeg", "-y", "-loglevel", "error", "-i", mp3_path, "-ar", "22050", "-ac", "1", wav_in])
         clone.convert(wav_in, voice_id, wav_out)
         tmp = mp3_path + ".new.mp3"
-        _run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_out, "-c:a", "libmp3lame", "-q:a", "2", tmp])
+        from pydub import AudioSegment
+        seg = AudioSegment.from_file(wav_out)
+        if seg.dBFS > -60:   # সব ক্লোন ভয়েসের আওয়াজ সমান রাখা (গড় -20 dB, শিখর -2 dB এর নিচে)
+            gain = max(-12.0, min(12.0, -20.0 - seg.dBFS))
+            if seg.max_dBFS + gain > -2.0:
+                gain = -2.0 - seg.max_dBFS
+            seg = seg.apply_gain(gain)
+        seg.export(tmp, format="mp3", bitrate="192k")
         os.replace(tmp, mp3_path)
     except Exception as e:  # noqa: BLE001
         clone.ERRORS.append(str(e)[-200:])
