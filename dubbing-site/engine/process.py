@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 
 # ---------------------------------------------------------------------------
 # সেটিংস
@@ -161,15 +162,18 @@ def synthesize(text, out_path, options):
         await edge_tts.Communicate(text, voice, rate=rate).save(out_path)
 
     last = None
-    for _ in range(3):  # নেটওয়ার্কের ছোটখাটো সমস্যায় আবার চেষ্টা
+    for _ in range(4):  # নেটওয়ার্কের ছোটখাটো সমস্যায় আবার চেষ্টা
         try:
-            asyncio.run(_run())
+            asyncio.run(asyncio.wait_for(_run(), 60))   # সার্ভিস আটকে গেলে ৬০ সেকেন্ড পরে ছেড়ে আবার চেষ্টা
             if os.path.exists(out_path) and os.path.getsize(out_path) > 0:
                 if cloned:
                     _apply_clone(out_path, cloned, options)
                 return
-        except Exception as e:  # noqa: BLE001
-            last = e
+        except BaseException as e:  # noqa: BLE001
+            if isinstance(e, KeyboardInterrupt):
+                raise
+            last = e or 'সময় শেষ'
+            time.sleep(1.5)
     raise DubError(f"ভয়েস বানানো যায়নি: {last}")
 
 

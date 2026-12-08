@@ -91,7 +91,13 @@ def convert(src_wav, voice_id, out_wav):
         p = _worker()
         p.stdin.write(json.dumps({"src": src_wav, "ref": ref, "out": out_wav}) + "\n")
         p.stdin.flush()
-        line = p.stdout.readline()
+        import select
+        ready, _, _ = select.select([p.stdout], [], [], 240)   # ২৪০ সেকেন্ডে সাড়া না এলে আটকে গেছে ধরা হয়
+        if ready:
+            line = p.stdout.readline()
+        else:
+            line = ""
+            p.kill()
     r = json.loads(line) if line else {"error": "ক্লোন প্রসেস বন্ধ হয়ে গেছে"}
     if not r.get("ok"):
         raise RuntimeError(r.get("error") or "ক্লোন ব্যর্থ")
