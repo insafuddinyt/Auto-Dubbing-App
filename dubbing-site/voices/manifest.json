@@ -43,5 +43,15 @@
   "id": "bn-clone-f4",
   "label": "ক্লোন · নারী ৪ (মহিলা)",
   "gender": "F"
+ },
+ {
+  "id": "bn-clone-xhuvo1",
+  "label": "ক্লোন · Xhuvo_1 (পুরুষ)",
+  "gender": "M"
+ },
+ {
+  "id": "bn-clone-xhuvo2",
+  "label": "ক্লোন · Xhuvo_Clone (পুরুষ)",
+  "gender": "M"
  }
 ]
