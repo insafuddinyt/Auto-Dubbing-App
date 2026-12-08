@@ -388,6 +388,15 @@ function showVoices() {
 function fillVoices(map, def) {
   const curLang = $("lang").value;
   const curVoice = $("voice").value;
+  // বাংলায় ক্লোন ভয়েস থাকলে সাধারণ TTS ভয়েসগুলো দেখানো হয় না, শুধু ক্লোনগুলোই থাকে
+  const m = {};
+  const hasClone = Object.keys(map).some((id) => id.startsWith("bn-clone-"));
+  Object.entries(map).forEach(([id, name]) => {
+    if (hasClone && id.startsWith("bn-") && !id.startsWith("bn-clone-")) return;
+    m[id] = name;
+  });
+  map = m;
+  if (hasClone && !(def || "").startsWith("bn-clone-")) def = "bn-clone-m1";
   VOICE_MAP = map; VOICE_DEF = def || "";
   const lang = $("lang");
   lang.textContent = "";
