@@ -396,7 +396,7 @@ function fillVoices(map, def) {
     m[id] = name;
   });
   map = m;
-  if (hasClone && !(def || "").startsWith("bn-clone-")) def = "bn-clone-m1";
+  if (hasClone && !(def || "").startsWith("bn-clone-")) def = Object.keys(map).find((id) => id.startsWith("bn-clone-")) || def;
   VOICE_MAP = map; VOICE_DEF = def || "";
   const lang = $("lang");
   lang.textContent = "";

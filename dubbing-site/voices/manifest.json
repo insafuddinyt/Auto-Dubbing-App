@@ -1,5 +1,15 @@
 [
  {
+  "id": "bn-clone-hero",
+  "label": "ক্লোন · Hero (পুরুষ)",
+  "gender": "M"
+ },
+ {
+  "id": "bn-clone-heroine",
+  "label": "ক্লোন · Heroine (মহিলা)",
+  "gender": "F"
+ },
+ {
   "id": "bn-clone-m1",
   "label": "ক্লোন · পুরুষ ১ (পুরুষ)",
   "gender": "M"
